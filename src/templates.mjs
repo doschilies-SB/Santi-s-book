@@ -55,7 +55,7 @@ function postList(posts) {
     .map(
       (post) => `
     <article class="writing-card">
-      <div class="writing-meta"><span>${e(post.category)}</span><time datetime="${post.publishedAt}">${dateLabel(post.publishedAt)}</time></div>
+      <div class="writing-meta"><span>${e(post.category)}</span><time datetime="${post.publishedAt}">${dateLabel(post.publishedAt)}</time>${post.versions?.length > 1 ? `<span class="writing-versions-note">${post.versions.length} versiones</span>` : ""}</div>
       <h3><a href="/escritos/${post.slug}/">${e(post.title)}</a></h3>
       ${post.excerpt ? `<p>${e(post.excerpt)}</p>` : ""}
     </article>`,
@@ -91,6 +91,10 @@ function page({
   const themeInitScript = article
     ? `<script>try{if(localStorage.getItem("santis-book-reading-theme")==="night")document.documentElement.setAttribute("data-reading-theme","night");}catch{}</script>`
     : "";
+  const multiVersionNoscript =
+    article?.versions?.length > 1
+      ? `<noscript><style>.reading-version-bar,.reading-version-next{display:none!important}.reading-version-panel[hidden]{display:block!important}.reading-version-noscript-heading{display:block!important}</style></noscript>`
+      : "";
   const articleCategoryClass = article
     ? ` page-article--${slugify(article.category)}`
     : "";
@@ -112,6 +116,7 @@ function page({
   ${themeInitScript}
   <link rel="stylesheet" href="/assets/fonts.css">
   <link rel="stylesheet" href="/assets/styles.css">
+  ${multiVersionNoscript}
   <script src="/assets/main.js" defer></script>
 </head>
 <body class="page-${kind}${articleCategoryClass}" style="${theme}${motifStyle}">
@@ -218,6 +223,63 @@ export function categoryPage(site, category, posts) {
 export function articlePage(site, post, neighbors) {
   const categorySlug = slugify(post.category);
   const categoryPath = `/generos/${categorySlug}/`;
+  const versions = post.versions?.length > 1 ? post.versions : null;
+  const initialTitle = versions ? versions[0].title || post.title : post.title;
+  const versionBar = versions
+    ? `
+          <div class="reading-version-bar" data-version-switcher>
+            <span class="reading-version-kicker" id="reading-version-label">${versions.length === 2 ? "Dos versiones" : `${versions.length} versiones`}</span>
+            <div class="reading-version-switch" role="tablist" aria-labelledby="reading-version-label" style="--version-count:${versions.length};--active-index:0">
+              <span class="reading-version-thumb" aria-hidden="true"></span>
+              ${versions
+                .map(
+                  (version, index) => `
+              <button
+                class="reading-version-option"
+                type="button"
+                role="tab"
+                id="version-tab-${e(version.id)}"
+                aria-selected="${index === 0 ? "true" : "false"}"
+                aria-controls="version-panel-${e(version.id)}"
+                tabindex="${index === 0 ? "0" : "-1"}"
+                data-version-tab="${e(version.id)}"
+                data-version-index="${index}"
+                data-version-label="${e(version.label)}"
+                data-version-title="${e(version.title || post.title)}"
+              >${e(version.label)}</button>`,
+                )
+                .join("")}
+            </div>
+          </div>`
+    : "";
+  const contentBody = versions
+    ? `${versions
+        .map(
+          (version, index) => `
+        <section
+          class="reading-version-panel"
+          id="version-panel-${e(version.id)}"
+          role="tabpanel"
+          aria-labelledby="version-tab-${e(version.id)}"
+          data-version-panel="${e(version.id)}"
+          ${index === 0 ? "" : "hidden"}
+        >
+          ${index > 0 ? `<h2 class="reading-version-noscript-heading">${e(version.label)}</h2>` : ""}
+          <div class="prose">${version.html}</div>
+          <p class="reading-signature">${e(version.author || site.author)}</p>
+        </section>`,
+        )
+        .join("")}
+        <div class="reading-version-next" data-version-next>
+          <button
+            class="reading-version-next-btn"
+            type="button"
+            data-version-switch-to="${e(versions[1].id)}"
+          >Leer también: <em>${e(versions[1].label)}</em></button>
+        </div>`
+    : `
+        <div class="prose">${post.html}</div>
+        <p class="reading-signature">${e(site.author)}</p>`;
   return page({
     site,
     title: post.title,
@@ -240,12 +302,12 @@ export function articlePage(site, post, neighbors) {
               </svg>
             </button>
           </div>
-          <h1>${e(post.title)}</h1>
+          <h1${versions ? " data-version-title" : ""}>${e(initialTitle)}</h1>
           ${post.excerpt ? `<p class="reading-excerpt">${e(post.excerpt)}</p>` : ""}
           <div class="reading-meta"><time datetime="${post.publishedAt}">${dateLabel(post.publishedAt)}</time></div>
+          ${versionBar}
         </header>
-        <div class="prose">${post.html}</div>
-        <p class="reading-signature">${e(site.author)}</p>
+        ${contentBody}
         <footer class="reading-end" aria-label="Navegación del artículo">
           <a class="text-link" href="${categoryPath}">Más en ${e(post.category)}</a>
           <a class="text-link" href="/">Volver al inicio</a>

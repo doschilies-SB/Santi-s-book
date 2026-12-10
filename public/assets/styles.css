@@ -497,6 +497,9 @@ em {
 .writing-meta span {
   color: var(--accent);
 }
+.writing-meta .writing-versions-note {
+  color: var(--muted);
+}
 .writing-card h3 {
   font-size: 33px;
   line-height: 1.12;
@@ -870,12 +873,140 @@ html[data-reading-theme="night"] .reading-theme-sun,
   font-size: 13px;
   color: var(--reading-muted);
 }
+.reading-version-bar {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.reading-version-kicker {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--reading-muted);
+}
+.reading-version-switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(var(--version-count, 2), minmax(0, 1fr));
+  align-items: center;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--reading-toggle-bg);
+  border: 1px solid var(--reading-toggle-border);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.25s ease;
+}
+.reading-version-switch:hover {
+  border-color: var(--reading-accent);
+}
+.reading-version-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--version-count, 2));
+  border-radius: 999px;
+  background: var(--reading-ink);
+  box-shadow: 0 1px 3px #101e1b26;
+  transform: translateX(calc(var(--active-index, 0) * 100%));
+  transition:
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease;
+  pointer-events: none;
+}
+.reading-version-option {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  color: var(--reading-muted);
+  transition: color 0.22s ease;
+}
+.reading-version-option:not([aria-selected="true"]):hover {
+  color: var(--reading-heading);
+}
+.reading-version-option[aria-selected="true"] {
+  color: var(--reading-sheet-bg);
+  font-weight: 500;
+}
+.reading-version-option:focus-visible {
+  outline-offset: 3px;
+}
+.reading-version-panel[hidden] {
+  display: none;
+}
+.reading-version-panel.is-entering {
+  animation: reading-version-fade 0.24s ease;
+}
+@keyframes reading-version-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.reading-version-noscript-heading {
+  display: none;
+  max-width: 660px;
+  margin: 56px auto 24px;
+  padding-top: 32px;
+  border-top: 1px solid var(--reading-rule);
+  font-size: clamp(28px, 3.6vw, 36px);
+  color: var(--reading-heading);
+}
+.reading-version-next {
+  max-width: 660px;
+  margin: 34px auto 0;
+  display: flex;
+  justify-content: flex-start;
+}
+.reading-version-next-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--reading-link-underline);
+  padding: 0 0 8px;
+  font-size: 14px;
+  color: var(--reading-muted);
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.reading-version-next-btn em {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  font-size: 20px;
+  color: var(--reading-heading);
+  margin-left: 4px;
+}
+.reading-version-next-btn:hover {
+  color: var(--reading-heading);
+  border-color: var(--reading-accent);
+}
 .prose {
   font-family: Georgia, "Times New Roman", serif;
   font-size: 20px;
   line-height: 1.8;
   color: var(--reading-ink);
   overflow-wrap: break-word;
+}
+.prose > :first-child {
+  margin-top: 0;
 }
 .prose p {
   margin-bottom: 1.4em;
@@ -994,6 +1125,9 @@ html[data-reading-theme="night"] .reading-theme-sun,
 }
 .more-writing .writing-meta span {
   color: var(--reading-accent);
+}
+.more-writing .writing-meta .writing-versions-note {
+  color: var(--reading-muted);
 }
 .more-writing .writing-card {
   border-color: var(--reading-rule);
@@ -1320,6 +1454,20 @@ html[data-reading-theme="night"] .reading-theme-sun,
     margin-top: 34px;
     font-size: 28px;
   }
+  .reading-version-bar {
+    margin-top: 20px;
+    gap: 10px;
+  }
+  .reading-version-switch {
+    width: 100%;
+  }
+  .reading-version-option {
+    font-size: 12px;
+    padding: 9px 8px;
+  }
+  .reading-version-next {
+    margin-top: 28px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -1337,7 +1485,9 @@ html[data-reading-theme="night"] .reading-theme-sun,
   .site-footer,
   .more-writing,
   .reading-end,
-  .reading-header-bar {
+  .reading-header-bar,
+  .reading-version-bar,
+  .reading-version-next {
     display: none;
   }
   .page-article,

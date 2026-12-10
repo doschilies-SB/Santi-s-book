@@ -41,6 +41,18 @@ function localAsset(value, label) {
   }
 }
 
+async function readMarkdownFile(file, label) {
+  requiredString(file, `file en ${label}`);
+  if (!/^[a-zA-Z0-9_-]+\.md$/.test(file))
+    throw new Error(
+      `Archivo inválido en ${label}. Guardá el Markdown directamente en content/escritos/.`,
+    );
+  const markdown = await readFile(join(root, "content/escritos", file), "utf8");
+  if (!markdown.trim())
+    throw new Error(`El escrito ${label} está vacío.`);
+  return marked.parse(markdown);
+}
+
 async function build() {
   const site = await readJson("content/sitio.json");
   const catalog = await readJson("content/escritos.json");
@@ -78,7 +90,7 @@ async function build() {
   const usedSlugs = new Set();
   for (const entry of catalog) {
     if (entry.draft === true) continue;
-    for (const key of ["slug", "title", "category", "publishedAt", "file"])
+    for (const key of ["slug", "title", "category", "publishedAt"])
       requiredString(entry[key], `${key} en un escrito`);
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.slug))
       throw new Error(
@@ -95,17 +107,40 @@ async function build() {
     ) {
       throw new Error(`Fecha inválida en ${entry.slug}. Usá AAAA-MM-DD.`);
     }
-    if (!/^[a-zA-Z0-9_-]+\.md$/.test(entry.file))
-      throw new Error(
-        `Archivo inválido en ${entry.slug}. Guardá el Markdown directamente en content/escritos/.`,
-      );
-    const markdown = await readFile(
-      join(root, "content/escritos", entry.file),
-      "utf8",
-    );
-    if (!markdown.trim())
-      throw new Error(`El escrito ${entry.slug} está vacío.`);
-    posts.push({ ...entry, html: marked.parse(markdown) });
+    if (Array.isArray(entry.versions)) {
+      if (entry.versions.length < 2)
+        throw new Error(
+          `El escrito ${entry.slug} debe incluir al menos dos versiones.`,
+        );
+      const usedVersionIds = new Set();
+      const parsedVersions = [];
+      for (const version of entry.versions) {
+        requiredString(version?.id, `id de versión en ${entry.slug}`);
+        requiredString(version?.label, `label de versión en ${entry.slug}`);
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(version.id))
+          throw new Error(
+            `ID de versión inválido en ${entry.slug}: ${version.id}.`,
+          );
+        if (usedVersionIds.has(version.id))
+          throw new Error(
+            `El ID de versión ${version.id} está repetido en ${entry.slug}.`,
+          );
+        usedVersionIds.add(version.id);
+        const html = await readMarkdownFile(
+          version.file,
+          `${entry.slug} (${version.id})`,
+        );
+        parsedVersions.push({ ...version, html });
+      }
+      posts.push({
+        ...entry,
+        versions: parsedVersions,
+        html: parsedVersions[0].html,
+      });
+    } else {
+      const html = await readMarkdownFile(entry.file, entry.slug);
+      posts.push({ ...entry, html });
+    }
   }
   // For a shared publication date, the last entry added to the catalog comes first.
   posts

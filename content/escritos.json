@@ -13,5 +13,27 @@
     "category": "Reflexiones",
     "publishedAt": "2026-11-25",
     "file": "limpiar-la-casa.md"
+  },
+  {
+    "slug": "la-transubstanciacion-del-hilariano",
+    "title": "La transubstanciación del Hilariano",
+    "category": "Cuentos",
+    "publishedAt": "2026-12-10",
+    "versions": [
+      {
+        "id": "santiago",
+        "label": "Versión de Santiago",
+        "title": "La transubstanciación del Hilariano",
+        "author": "Santi Buffa",
+        "file": "la-transubstanciacion-del-hilariano-santiago.md"
+      },
+      {
+        "id": "augusto",
+        "label": "Versión de Augusto",
+        "title": "La transustanciación del Hilariano",
+        "author": "Augusto",
+        "file": "la-transubstanciacion-del-hilariano-augusto.md"
+      }
+    ]
   }
 ]
